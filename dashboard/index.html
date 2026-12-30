@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Commerce Sales Analytics Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --accent-3: #f59e0b;
+      --accent-4: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      line-height: 1.5;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 24px;
+    }
+    .filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .filter-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-btn:hover { color: var(--text); border-color: var(--accent); }
+    .filter-btn.active {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .kpi-title { font-size: 0.82rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.7rem; font-weight: 700; margin-top: 8px; color: var(--text); }
+    .kpi-sub { font-size: 0.82rem; color: var(--accent-2); margin-top: 4px; }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .span-12 { grid-column: span 12; }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    @media (max-width: 960px) {
+      .span-7, .span-5 { grid-column: span 12; }
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .chart-title { font-size: 1rem; font-weight: 600; }
+    .badge {
+      font-size: 0.78rem;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--accent-3);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .chart-wrap { position: relative; height: 300px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>E-Commerce Sales Analytics Dashboard</h1>
+        <p class="subtitle">Annual Performance Overview (INR) &bull; Interactive Region &amp; Category Breakdown</p>
+      </div>
+    </header>
+
+    <section class="filters">
+      <div class="filter-group">
+        <span class="filter-label">Region:</span>
+        <select id="regionSelect" aria-label="Filter by Region">
+          <option value="All Regions">All Regions</option>
+          <option value="West">West</option>
+          <option value="South">South</option>
+          <option value="North">North</option>
+          <option value="East">East</option>
+        </select>
+        <div class="btn-group" id="regionButtons">
+          <button class="filter-btn active" data-region="All Regions">All Regions</button>
+          <button class="filter-btn" data-region="West">West</button>
+          <button class="filter-btn" data-region="South">South</button>
+          <button class="filter-btn" data-region="North">North</button>
+          <button class="filter-btn" data-region="East">East</button>
+        </div>
+      </div>
+
+      <div class="filter-group" style="margin-left: auto;">
+        <span class="filter-label">Category:</span>
+        <select id="categorySelect" aria-label="Filter by Category">
+          <option value="All">All</option>
+          <option value="Electronics">Electronics</option>
+          <option value="Fashion">Fashion</option>
+          <option value="Home and Kitchen">Home and Kitchen</option>
+          <option value="Beauty and Care">Beauty and Care</option>
+        </select>
+        <div class="btn-group" id="categoryButtons">
+          <button class="filter-btn active" data-category="All">All</button>
+          <button class="filter-btn" data-category="Electronics">Electronics</button>
+          <button class="filter-btn" data-category="Fashion">Fashion</button>
+          <button class="filter-btn" data-category="Home and Kitchen">Home and Kitchen</button>
+          <button class="filter-btn" data-category="Beauty and Care">Beauty and Care</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-title">Total Revenue</div>
+        <div class="kpi-value" id="kpiRevenue">48,60,000 INR</div>
+        <div class="kpi-sub">Gross annual sales</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Total Profit</div>
+        <div class="kpi-value" id="kpiProfit">11,66,400 INR</div>
+        <div class="kpi-sub">Net earnings</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Profit Margin</div>
+        <div class="kpi-value" id="kpiMargin">24%</div>
+        <div class="kpi-sub">Healthy operating margin</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Total Orders</div>
+        <div class="kpi-value" id="kpiOrders">2,430</div>
+        <div class="kpi-sub">Completed orders</div>
+      </div>
+    </section>
+
+    <section class="charts-grid">
+      <div class="chart-card span-12">
+        <div class="chart-header">
+          <div class="chart-title">Monthly Revenue &amp; Profit (Jan - Dec, in Lakhs INR)</div>
+          <span class="badge" id="peakBadge">Oct Festive Peak: 5.6L</span>
+        </div>
+        <div class="chart-wrap"><canvas id="monthlyChart"></canvas></div>
+      </div>
+
+      <div class="chart-card span-7">
+        <div class="chart-header">
+          <div class="chart-title">Revenue by Category (in Lakhs INR)</div>
+        </div>
+        <div class="chart-wrap"><canvas id="categoryChart"></canvas></div>
+      </div>
+
+      <div class="chart-card span-5">
+        <div class="chart-header">
+          <div class="chart-title">Orders by Payment Method (%)</div>
+        </div>
+        <div class="chart-wrap"><canvas id="paymentChart"></canvas></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const baseMonthlyRev = [3.4, 3.2, 3.8, 3.6, 3.9, 3.7, 4.0, 4.1, 4.2, 5.6, 4.8, 4.3];
+    const regionWeights = { 'All Regions': 1.0, 'West': 0.32, 'South': 0.28, 'North': 0.24, 'East': 0.16 };
+    const categoryData = {
+      'Electronics': 20.4,
+      'Fashion': 12.6,
+      'Home and Kitchen': 9.7,
+      'Beauty and Care': 5.9
+    };
+    const totalBaseRevL = 48.6;
+    const paymentMethods = [
+      { label: 'UPI', pct: 48, color: '#38bdf8' },
+      { label: 'Credit or Debit Card', pct: 26, color: '#a855f7' },
+      { label: 'Cash on Delivery', pct: 16, color: '#f59e0b' },
+      { label: 'Net Banking', pct: 10, color: '#22c55e' }
+    ];
+
+    let selectedRegion = 'All Regions';
+    let selectedCategory = 'All';
+
+    function formatINR(num) {
+      return Math.round(num).toLocaleString('en-IN') + ' INR';
+    }
+
+    Chart.defaults.color = '#cbd5e1';
+    Chart.defaults.borderColor = '#334155';
+
+    const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+    const monthlyChart = new Chart(monthlyCtx, {
+      type: 'line',
+      data: {
+        labels: months,
+        datasets: [
+          {
+            label: 'Revenue (Lakhs INR)',
+            data: [...baseMonthlyRev],
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.15)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: months.map((_, i) => i === 9 ? 8 : 4),
+            pointBackgroundColor: months.map((_, i) => i === 9 ? '#f59e0b' : '#38bdf8'),
+            pointBorderColor: '#0b1120',
+            pointBorderWidth: 2
+          },
+          {
+            label: 'Profit (Lakhs INR)',
+            data: baseMonthlyRev.map(v => +(v * 0.24).toFixed(2)),
+            borderColor: '#22c55e',
+            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: {
+            callbacks: {
+              label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y}L`
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { callback: v => v + 'L' }
+          }
+        }
+      }
+    });
+
+    const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+    const categoryChart = new Chart(categoryCtx, {
+      type: 'bar',
+      data: {
+        labels: Object.keys(categoryData),
+        datasets: [{
+          label: 'Revenue (Lakhs INR)',
+          data: Object.values(categoryData),
+          backgroundColor: ['#38bdf8', '#a855f7', '#22c55e', '#f59e0b'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => `${ctx.parsed.x}L INR` } }
+        },
+        scales: {
+          x: { beginAtZero: true, ticks: { callback: v => v + 'L' } }
+        }
+      }
+    });
+
+    const paymentCtx = document.getElementById('paymentChart').getContext('2d');
+    const paymentChart = new Chart(paymentCtx, {
+      type: 'doughnut',
+      data: {
+        labels: paymentMethods.map(p => `${p.label} (${p.pct}%)`),
+        datasets: [{
+          data: paymentMethods.map(p => p.pct),
+          backgroundColor: paymentMethods.map(p => p.color),
+          borderColor: '#1e293b',
+          borderWidth: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '62%',
+        plugins: {
+          legend: { position: 'bottom' },
+          tooltip: { callbacks: { label: ctx => `${ctx.label}` } }
+        }
+      }
+    });
+
+    function updateDashboard() {
+      const rWeight = regionWeights[selectedRegion];
+      const cWeight = selectedCategory === 'All' ? 1.0 : (categoryData[selectedCategory] / totalBaseRevL);
+      const scale = rWeight * cWeight;
+
+      const rev = 4860000 * scale;
+      const profit = rev * 0.24;
+      const orders = Math.round(2430 * scale);
+
+      document.getElementById('kpiRevenue').textContent = formatINR(rev);
+      document.getElementById('kpiProfit').textContent = formatINR(profit);
+      document.getElementById('kpiMargin').textContent = '24%';
+      document.getElementById('kpiOrders').textContent = orders.toLocaleString('en-IN');
+
+      const scaledMonthlyRev = baseMonthlyRev.map(v => +(v * scale).toFixed(2));
+      const scaledMonthlyProfit = scaledMonthlyRev.map(v => +(v * 0.24).toFixed(2));
+      monthlyChart.data.datasets[0].data = scaledMonthlyRev;
+      monthlyChart.data.datasets[1].data = scaledMonthlyProfit;
+      monthlyChart.update();
+
+      document.getElementById('peakBadge').textContent = `Oct Festive Peak: ${scaledMonthlyRev[9]}L`;
+
+      const catLabels = Object.keys(categoryData);
+      const catValues = catLabels.map(cat => {
+        if (selectedCategory !== 'All' && cat !== selectedCategory) return 0;
+        return +(categoryData[cat] * rWeight).toFixed(2);
+      });
+      categoryChart.data.datasets[0].data = catValues;
+      categoryChart.update();
+    }
+
+    function setRegion(val) {
+      selectedRegion = val;
+      document.getElementById('regionSelect').value = val;
+      document.querySelectorAll('#regionButtons .filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.region === val);
+      });
+      updateDashboard();
+    }
+
+    function setCategory(val) {
+      selectedCategory = val;
+      document.getElementById('categorySelect').value = val;
+      document.querySelectorAll('#categoryButtons .filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.category === val);
+      });
+      updateDashboard();
+    }
+
+    document.getElementById('regionSelect').addEventListener('change', e => setRegion(e.target.value));
+    document.getElementById('categorySelect').addEventListener('change', e => setCategory(e.target.value));
+    document.querySelectorAll('#regionButtons .filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => setRegion(btn.dataset.region));
+    });
+    document.querySelectorAll('#categoryButtons .filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => setCategory(btn.dataset.category));
+    });
+  </script>
+</body>
+</html>
